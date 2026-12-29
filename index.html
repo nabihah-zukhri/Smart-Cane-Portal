@@ -278,14 +278,18 @@
         </div>
 
         <!-- Emergency SOS Button Card -->
-        <div class="hc-card bg-white rounded-2xl p-5 border border-red-200 shadow-sm flex items-center justify-between gap-3">
-          <div>
-            <div class="text-xs font-bold uppercase tracking-wider text-red-600">Emergency Dispatch</div>
-            <div class="hc-muted text-xs text-slate-500 mt-1">Logs GPS &amp; sends GSM/SMS alert in &lt;5s</div>
+        <div class="hc-card bg-white rounded-2xl p-5 border border-red-200 shadow-sm flex flex-col justify-between gap-3">
+          <div class="flex items-center justify-between gap-3">
+            <div>
+              <div class="text-xs font-bold uppercase tracking-wider text-red-600">Smart Cane User • Emergency Dispatch</div>
+              <div class="hc-muted text-xs text-slate-500 mt-1">Triggers haptic vibration &amp; sends GPS/SMS alert in &lt;5s</div>
+            </div>
+            <button onclick="triggerSOS()" id="sos-trigger-btn" class="sos-btn-pulse px-5 py-3.5 rounded-2xl bg-red-600 hover:bg-red-700 text-white font-extrabold text-sm shadow-lg transition active:scale-95 whitespace-nowrap">
+              SOS ALERT
+            </button>
           </div>
-          <button onclick="triggerSOS()" id="sos-trigger-btn" class="sos-btn-pulse px-5 py-3.5 rounded-2xl bg-red-600 hover:bg-red-700 text-white font-extrabold text-sm shadow-lg transition active:scale-95">
-            SOS ALERT
-          </button>
+          <!-- Haptic Feedback Status Indicator -->
+          <div id="sos-haptic-status" class="hidden rounded-xl px-3 py-2 text-[11px] font-bold flex items-center gap-2 border"></div>
         </div>
       </div>
 
@@ -362,15 +366,22 @@
 
         <!-- Right Column: Live GPS Location Tracking Map Card -->
         <div class="hc-card bg-white rounded-2xl p-6 border border-slate-200 shadow-sm flex flex-col justify-between space-y-4">
-          <div class="flex items-center justify-between">
+          <div class="flex flex-wrap items-start justify-between gap-3">
             <div>
-              <h3 class="text-lg font-bold">Live GPS Location Tracking</h3>
-              <p class="hc-muted text-xs text-slate-500" id="gps-area-label">Kota Bharu, Kelantan, Malaysia</p>
+              <div class="flex items-center gap-2">
+                <h3 class="text-lg font-bold">Live GPS Location (Smart Cane User)</h3>
+                <span id="live-gps-badge" class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-slate-200 text-slate-700">GPS Stand-by</span>
+              </div>
+              <p class="hc-muted text-xs text-slate-500 mt-0.5" id="gps-area-label">Tap "Update Location" to turn on your current GPS location</p>
             </div>
-            <button onclick="updateGPSLocation()" class="px-4 py-2 rounded-xl bg-tealbrand-700 hover:bg-tealbrand-800 text-white text-xs font-bold transition shadow-sm">
-              Update Location
+            <button id="update-location-btn" onclick="updateGPSLocation()" class="px-4 py-2 rounded-xl bg-tealbrand-700 hover:bg-tealbrand-800 text-white text-xs font-bold transition shadow-sm flex items-center gap-1.5">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 2a7 7 0 00-7 7c0 5.25 7 13 7 13s7-7.75 7-13a7 7 0 00-7-7zm0 9.5a2.5 2.5 0 110-5 2.5 2.5 0 010 5z"/></svg>
+              <span id="update-location-btn-text">Update Location</span>
             </button>
           </div>
+
+          <!-- Geolocation Error / Info Banner (hidden by default) -->
+          <div id="gps-feedback-banner" class="hidden rounded-xl px-3.5 py-2.5 text-xs font-semibold border"></div>
 
           <!-- Stylized Interactive SVG Radar Map -->
           <div class="relative w-full h-64 sm:h-72 rounded-2xl overflow-hidden bg-slate-100 border border-slate-200">
@@ -404,7 +415,7 @@
           </div>
 
           <!-- Coordinates Readout -->
-          <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 text-xs">
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
             <div class="rounded-xl bg-slate-50 p-3 border border-slate-200">
               <div class="hc-muted text-slate-500">Latitude</div>
               <div id="gps-lat" class="font-mono font-bold text-slate-800 mt-0.5">6.1254° N</div>
@@ -413,10 +424,24 @@
               <div class="hc-muted text-slate-500">Longitude</div>
               <div id="gps-lng" class="font-mono font-bold text-slate-800 mt-0.5">102.2386° E</div>
             </div>
-            <div class="rounded-xl bg-slate-50 p-3 border border-slate-200 col-span-2 sm:col-span-1">
+            <div class="rounded-xl bg-slate-50 p-3 border border-slate-200">
+              <div class="hc-muted text-slate-500">Accuracy</div>
+              <div id="gps-accuracy" class="font-mono font-bold text-slate-800 mt-0.5">Simulated</div>
+            </div>
+            <div class="rounded-xl bg-slate-50 p-3 border border-slate-200">
               <div class="hc-muted text-slate-500">Last Updated</div>
               <div id="gps-time" class="font-mono font-bold text-tealbrand-800 mt-0.5">Just now</div>
             </div>
+          </div>
+
+          <!-- Open in Google Maps Link -->
+          <div class="flex items-center justify-between gap-2 pt-1">
+            <span class="hc-muted text-[11px] text-slate-500">Real-time coordinates shared during SOS dispatch.</span>
+            <a id="gmaps-link" href="https://www.google.com/maps?q=6.1254,102.2386" target="_blank" rel="noopener noreferrer"
+              class="inline-flex items-center gap-1.5 text-xs font-bold text-tealbrand-700 hover:text-tealbrand-900 underline underline-offset-2">
+              Open in Google Maps
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M14 3h7v7m0-7L10 14M5 5h4M5 5v14a2 2 0 002 2h14v-4"/></svg>
+            </a>
           </div>
         </div>
       </div>
@@ -506,13 +531,19 @@
           </div>
 
           <!-- Vibration Intensity -->
-          <div class="space-y-2">
-            <div class="font-semibold text-sm">Haptic Vibration Intensity</div>
+          <div class="space-y-3">
+            <div class="flex items-center justify-between">
+              <div class="font-semibold text-sm">Haptic Vibration Intensity</div>
+              <button onclick="triggerHapticPattern([200, 100, 200], 'Haptic test pulse sent.')" class="px-3 py-1.5 rounded-lg bg-tealbrand-50 text-tealbrand-800 hover:bg-tealbrand-100 text-xs font-bold transition">
+                Test Haptic Vibration
+              </button>
+            </div>
             <div class="grid grid-cols-3 gap-2">
               <button onclick="setVibration('Low')" class="vibe-btn px-3 py-2.5 rounded-xl text-xs font-bold border transition" data-vibe="Low">Low</button>
               <button onclick="setVibration('Medium')" class="vibe-btn px-3 py-2.5 rounded-xl text-xs font-bold border transition" data-vibe="Medium">Medium</button>
               <button onclick="setVibration('High')" class="vibe-btn px-3 py-2.5 rounded-xl text-xs font-bold border transition" data-vibe="High">High</button>
             </div>
+            <div class="hc-muted text-[11px] text-slate-500">Note: Device vibration uses the Web Vibration API (supported on Android Chrome; desktop browsers and iOS Safari show visual haptic feedback instead).</div>
           </div>
         </div>
 
@@ -554,8 +585,7 @@
     </section>
 
   </main>
-
-  <!-- Footer -->
+<!-- Footer -->
   <footer class="border-t border-slate-200 bg-white py-5 mt-8">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
       <div>© 2026 VisionTech Solutions — Smart Cane Companion Portal (Alternative 3)</div>
@@ -660,167 +690,167 @@
 
       if (state.connected) {
         pill.className = 'flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-bold border transition-all bg-emerald-50 text-emerald-800 border-emerald-200 hover:bg-emerald-100';
-        dot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse';
-        text.textContent = 'Connected';
-        statusLabel.textContent = 'Bluetooth & Cloud Sync';
-        statusLabel.className = 'text-lg font-extrabold text-emerald-700 mt-0.5';
-        fbLabel.textContent = 'Live';
-        fbLabel.className = 'text-emerald-600 font-semibold';
-        btn.textContent = 'Disconnect';
-        btn.className = 'px-4 py-2.5 rounded-xl text-xs font-bold bg-tealbrand-700 hover:bg-tealbrand-800 text-white transition';
-        addLog('Device reconnected to Mobile App & Firebase Cloud.', 'info');
-        showToast('Smart Cane Connected', 'info');
-      } else {
-        pill.className = 'flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-bold border transition-all bg-slate-100 text-slate-600 border-slate-300';
-        dot.className = 'w-2.5 h-2.5 rounded-full bg-slate-400';
-        text.textContent = 'Offline';
-        statusLabel.textContent = 'Disconnected (Local Only)';
-        statusLabel.className = 'text-lg font-extrabold text-slate-500 mt-0.5';
-        fbLabel.textContent = 'Paused';
-        fbLabel.className = 'text-slate-500 font-semibold';
-        btn.textContent = 'Reconnect';
-        btn.className = 'px-4 py-2.5 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white transition';
-        addLog('Device disconnected. Local obstacle buzzer remains active.', 'warn');
-        showToast('Device Disconnected — Offline Mode', 'warn');
-      }
-    }
-
-    // Battery Simulation
-    function simulateLowBattery() {
-      state.battery = state.battery > 20 ? 15 : 84;
-      const bar = document.getElementById('battery-bar');
-      const pct = document.getElementById('battery-pct-text');
-      const est = document.getElementById('battery-est-text');
-      bar.style.width = `${state.battery}%`;
-      pct.textContent = `${state.battery}%`;
-
-      if (state.battery <= 20) {
-        bar.className = 'h-full bg-amber-500 rounded-full transition-all duration-500';
-        est.textContent = '~1.8 hrs remaining — Charge soon!';
-        addLog(`LOW BATTERY WARNING: Smart Cane battery at ${state.battery}%.`, 'warn');
-        showToast(`Low Battery Alert: ${state.battery}% remaining`, 'warn');
-        speakAlert('Warning. Smart cane battery is running low.');
-      } else {
-        bar.className = 'h-full bg-emerald-500 rounded-full transition-all duration-500';
-        est.textContent = '~12.5 hrs remaining';
-        addLog(`Battery restored to ${state.battery}% (Simulated charge).`, 'info');
-        showToast('Battery Charged to 84%', 'info');
-      }
-    }
-
-    // Web Speech API Voice Alert
-    function speakAlert(text) {
-      if (!state.voiceEnabled || !('speechSynthesis' in window)) return;
-      try {
-        window.speechSynthesis.cancel();
-        const utter = new SpeechSynthesisUtterance(text);
-        utter.rate = 1.05;
-        utter.pitch = 1.0;
-        window.speechSynthesis.speak(utter);
-      } catch (e) { /* Ignore speech errors in restricted environments */ }
-    }
-
-    function syncVoiceToggle(enabled) {
-      state.voiceEnabled = enabled;
-      document.getElementById('voice-alert-quick').checked = enabled;
-      const btn = document.getElementById('voice-settings-btn');
-      btn.textContent = enabled ? 'Enabled' : 'Disabled';
-      btn.className = enabled
-        ? 'px-4 py-2 rounded-xl text-xs font-bold bg-tealbrand-700 text-white transition'
-        : 'px-4 py-2 rounded-xl text-xs font-bold bg-slate-200 text-slate-700 transition';
-      showToast(`Voice alerts ${enabled ? 'enabled' : 'disabled'}`, 'info');
-    }
-
-    // Ultrasonic Obstacle Simulator
-    function updateObstacleDistance(val) {
-      state.distance = parseFloat(val);
-      document.getElementById('distance-readout').textContent = `${state.distance.toFixed(1)} m`;
-      const badge = document.getElementById('obstacle-badge');
-      const haptic = document.getElementById('haptic-indicator');
-      const hapticText = document.getElementById('haptic-text');
-
-      if (state.distance <= 0.7) {
-        badge.textContent = 'DANGER CLOSE';
-        badge.className = 'px-3 py-1 rounded-full text-xs font-bold bg-red-100 text-red-700';
-        haptic.className = 'haptic-active flex items-center gap-2 px-4 py-2.5 rounded-xl bg-red-600 text-white text-xs font-bold shadow';
-        hapticText.textContent = `Haptic: ${state.vibration} Pulse`;
-        if (Date.now() - state.lastSpokenAt > 2800) {
-          state.lastSpokenAt = Date.now();
-          speakAlert('Obstacle ahead!');
-          addLog(`OBSTACLE WARNING: Object detected at ${state.distance.toFixed(1)}m ahead.`, 'danger');
+    // Haptic Feedback Helper (Web Vibration API with visual & fallback support)
+    function triggerHapticPattern(pattern, label = 'Haptic Alert Active') {
+      const supported = typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function';
+      let didVibrate = false;
+      if (supported) {
+        try {
+          didVibrate = navigator.vibrate(pattern);
+        } catch (e) {
+          didVibrate = false;
         }
-      } else if (state.distance <= state.threshold) {
-        badge.textContent = 'WARNING';
-        badge.className = 'px-3 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800';
-        haptic.className = 'haptic-active flex items-center gap-2 px-4 py-2.5 rounded-xl bg-amber-500 text-white text-xs font-bold';
-        hapticText.textContent = 'Haptic: Active';
-      } else {
-        badge.textContent = 'CLEAR';
-        badge.className = 'px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800';
-        haptic.className = 'flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-200 text-slate-600 text-xs font-bold';
-        hapticText.textContent = 'Haptic Idle';
       }
-    }
-
-    function updateThreshold(val) {
-      state.threshold = parseFloat(val);
-      document.getElementById('settings-threshold-val').textContent = `${state.threshold.toFixed(1)} m`;
-      document.getElementById('threshold-marker-label').textContent = `Threshold: ${state.threshold.toFixed(1)}m`;
-      updateObstacleDistance(state.distance);
-    }
-
-    // Water Hazard Toggle
-    function toggleWaterHazard() {
-      state.waterHazard = !state.waterHazard;
-      const banner = document.getElementById('water-alert-banner');
-      const btn = document.getElementById('water-toggle-btn');
-      if (state.waterHazard) {
-        banner.classList.remove('hidden');
-        btn.textContent = 'Clear Wet Hazard';
-        btn.className = 'px-4 py-2 rounded-xl text-xs font-bold bg-sky-600 text-white hover:bg-sky-700 transition';
-        addLog('WATER HAZARD: Wet surface / puddle detected on walking path.', 'water');
-        showToast('Wet Surface Hazard Detected!', 'water');
-        speakAlert('Caution. Wet surface detected ahead.');
-      } else {
-        banner.classList.add('hidden');
-        btn.textContent = 'Trigger Wet Hazard';
-        btn.className = 'px-4 py-2 rounded-xl text-xs font-bold bg-sky-100 text-sky-800 hover:bg-sky-200 transition';
-        addLog('Water hazard cleared. Path is dry.', 'info');
+      // Visual pulse on main haptic badge
+      const hapticEl = document.getElementById('haptic-indicator');
+      if (hapticEl) {
+        hapticEl.classList.add('haptic-active');
+        setTimeout(() => {
+          if (state.distance > state.threshold && !state.sosActive) {
+            hapticEl.classList.remove('haptic-active');
+          }
+        }, 1600);
       }
+      const statusBox = document.getElementById('sos-haptic-status');
+      if (statusBox) {
+        statusBox.classList.remove('hidden');
+        if (didVibrate) {
+          statusBox.className = 'rounded-xl px-3 py-2 text-[11px] font-bold flex items-center gap-2 border bg-red-50 text-red-800 border-red-200';
+          statusBox.innerHTML = `<span class="w-2.5 h-2.5 rounded-full bg-red-600 animate-ping"></span><span>${label} — Vibration triggered on this device.</span>`;
+        } else {
+          statusBox.className = 'rounded-xl px-3 py-2 text-[11px] font-bold flex items-center gap-2 border bg-amber-50 text-amber-900 border-amber-200';
+          statusBox.innerHTML = `<span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span><span>${label} — Visual pulse active (navigator.vibrate not supported on this browser/device).</span>`;
+        }
+      }
+      return didVibrate;
     }
 
-    // GPS Location Update
+    // Real Geolocation API Update (turns on Smart Cane user's current location)
     function updateGPSLocation() {
-      state.gpsIndex = (state.gpsIndex + 1) % state.locations.length;
-      const loc = state.locations[state.gpsIndex];
-      document.getElementById('gps-area-label').textContent = loc.area;
-      document.getElementById('gps-lat').textContent = loc.lat;
-      document.getElementById('gps-lng').textContent = loc.lng;
-      document.getElementById('gps-time').textContent = nowTime();
-      const pin = document.getElementById('map-pin-wrapper');
-      pin.style.left = loc.x;
-      pin.style.top = loc.y;
-      addLog(`GPS updated: ${loc.area} (${loc.lat}, ${loc.lng}).`, 'info');
-      showToast(`Location updated: ${loc.area}`, 'info');
+      const btn = document.getElementById('update-location-btn');
+      const btnText = document.getElementById('update-location-btn-text');
+      const badge = document.getElementById('live-gps-badge');
+      const banner = document.getElementById('gps-feedback-banner');
+
+      if (!navigator.geolocation) {
+        badge.textContent = 'Unavailable';
+        badge.className = 'px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-red-100 text-red-700';
+        banner.className = 'rounded-xl px-3.5 py-2.5 text-xs font-semibold border bg-red-50 text-red-800 border-red-200';
+        banner.textContent = 'Geolocation is not supported by your browser. Showing simulated location.';
+        banner.classList.remove('hidden');
+        addLog('Geolocation API unavailable in this browser.', 'warn');
+        speakAlert('Location services are not supported on this device.');
+        return;
+      }
+
+      // Loading state
+      btn.disabled = true;
+      btn.classList.add('opacity-70', 'cursor-wait');
+      btnText.textContent = 'Locating...';
+      badge.textContent = 'Requesting...';
+      badge.className = 'px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800';
+      banner.className = 'rounded-xl px-3.5 py-2.5 text-xs font-semibold border bg-sky-50 text-sky-900 border-sky-200';
+      banner.textContent = 'Requesting device location... Please allow location permission if prompted.';
+      banner.classList.remove('hidden');
+
+      navigator.geolocation.getCurrentPosition(
+        (position) => {
+          const { latitude, longitude, accuracy } = position.coords;
+          const latDir = latitude >= 0 ? 'N' : 'S';
+          const lngDir = longitude >= 0 ? 'E' : 'W';
+          const latStr = `${Math.abs(latitude).toFixed(5)}° ${latDir}`;
+          const lngStr = `${Math.abs(longitude).toFixed(5)}° ${lngDir}`;
+          const accStr = `±${Math.round(accuracy)} m`;
+
+          // Save live coords into state so SOS uses them
+          state.locations[0] = {
+            area: 'Live Device Location (Active GPS)',
+            lat: latStr,
+            lng: lngStr,
+            rawLat: latitude,
+            rawLng: longitude,
+            x: `${Math.min(82, Math.max(18, 50 + ((longitude % 0.05) * 600))).toFixed(1)}%`,
+            y: `${Math.min(80, Math.max(20, 50 - ((latitude % 0.05) * 600))).toFixed(1)}%`
+          };
+          state.gpsIndex = 0;
+
+          document.getElementById('gps-area-label').textContent = 'Live Device Location (GPS Active)';
+          document.getElementById('gps-lat').textContent = latStr;
+          document.getElementById('gps-lng').textContent = lngStr;
+          document.getElementById('gps-accuracy').textContent = accStr;
+          document.getElementById('gps-time').textContent = nowTime();
+          document.getElementById('gmaps-link').href = `https://www.google.com/maps?q=${latitude},${longitude}`;
+
+          const pin = document.getElementById('map-pin-wrapper');
+          pin.style.left = state.locations[0].x;
+          pin.style.top = state.locations[0].y;
+
+          badge.textContent = 'Live GPS Active';
+          badge.className = 'px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800';
+          banner.className = 'rounded-xl px-3.5 py-2.5 text-xs font-semibold border bg-emerald-50 text-emerald-800 border-emerald-200';
+          banner.textContent = `Current location updated (${accStr} accuracy). Ready for emergency SOS dispatch.`;
+
+          btn.disabled = false;
+          btn.classList.remove('opacity-70', 'cursor-wait');
+          btnText.textContent = 'Update Location';
+
+          addLog(`Live GPS acquired: ${latStr}, ${lngStr} (${accStr}).`, 'info');
+          showToast(`Live GPS updated (${accStr})`, 'info');
+          speakAlert('Current location updated successfully.');
+        },
+        (error) => {
+          btn.disabled = false;
+          btn.classList.remove('opacity-70', 'cursor-wait');
+          btnText.textContent = 'Update Location';
+
+          let reason = 'Unable to retrieve your location.';
+          if (error.code === error.PERMISSION_DENIED) {
+            reason = 'Location permission denied. Please enable GPS/location access in your browser settings.';
+          } else if (error.code === error.POSITION_UNAVAILABLE) {
+            reason = 'Location information is currently unavailable. Check your device GPS signal.';
+          } else if (error.code === error.TIMEOUT) {
+            reason = 'Location request timed out. Please try again outdoors or with better signal.';
+          }
+
+          badge.textContent = 'GPS Error';
+          badge.className = 'px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800';
+          banner.className = 'rounded-xl px-3.5 py-2.5 text-xs font-semibold border bg-amber-50 text-amber-900 border-amber-200';
+          banner.textContent = `${reason} Showing last known coordinates.`;
+
+          addLog(`GPS update failed: ${reason}`, 'warn');
+          showToast('Could not fetch live GPS location', 'warn');
+          speakAlert('Unable to update location. Please check location permissions.');
+        },
+        { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
+      );
     }
 
-    // Emergency SOS Trigger
+    // Emergency SOS Trigger (with real haptic feedback)
     function triggerSOS() {
       state.sosActive = true;
       const loc = state.locations[state.gpsIndex];
+
+      // Trigger haptic feedback on the Smart Cane user's device
+      const didVibrate = triggerHapticPattern([300, 150, 300, 150, 600], 'Haptic Alert Active');
+
       document.getElementById('sos-global-banner').classList.remove('hidden');
       document.getElementById('map-pin-dot').className = 'relative z-10 w-6 h-6 rounded-full bg-red-600 border-4 border-white shadow-lg';
       const notified = state.contacts.filter(c => c.sms).length;
-      addLog(`EMERGENCY SOS TRIGGERED at ${loc.lat}, ${loc.lng}. Dispatched GSM/SMS alerts to ${notified} contact(s) in 2.4s.`, 'danger');
-      showToast(`SOS Alert Sent to ${notified} Emergency Contact(s)!`, 'danger');
-      speakAlert('Emergency SOS activated. Alerting your emergency contacts now.');
+      const hapticNote = didVibrate ? 'Haptic vibration triggered.' : 'Visual haptic pulse active.';
+      addLog(`EMERGENCY SOS TRIGGERED by Smart Cane user at ${loc.lat}, ${loc.lng}. ${hapticNote} Dispatched GSM/SMS alerts to ${notified} contact(s) in 2.4s.`, 'danger');
+      showToast(`SOS Alert Sent to ${notified} Contact(s)! ${hapticNote}`, 'danger');
+      speakAlert('Emergency SOS activated. Haptic alert triggered. Alerting your emergency contacts with your location.');
     }
 
     function resolveSOS() {
       state.sosActive = false;
+      if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+        try { navigator.vibrate(0); } catch (e) {}
+      }
       document.getElementById('sos-global-banner').classList.add('hidden');
+      document.getElementById('sos-haptic-status').classList.add('hidden');
       document.getElementById('map-pin-dot').className = 'relative z-10 w-6 h-6 rounded-full bg-tealbrand-700 border-4 border-white shadow-lg';
-      addLog('Emergency SOS alert resolved by caregiver.', 'info');
+      addLog('Emergency SOS alert resolved.', 'info');
       showToast('Emergency SOS Resolved', 'info');
     }
 
