@@ -1,0 +1,932 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VisionTech Solutions — Smart Cane Companion Portal</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'sans-serif'] },
+          colors: {
+            tealbrand: {
+              50: '#f0fdfa',
+              100: '#ccfbf1',
+              500: '#14b8a6',
+              600: '#0d9488',
+              700: '#0f766e',
+              800: '#115e59',
+              900: '#134e4a',
+              950: '#042f2e',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    /* Custom animations for radar, haptic pulse, and smooth transitions */
+    @keyframes radar-ping {
+      0% { transform: scale(0.4); opacity: 0.9; }
+      100% { transform: scale(2.4); opacity: 0; }
+    }
+    .radar-ring {
+      animation: radar-ping 2.2s cubic-bezier(0, 0, 0.2, 1) infinite;
+    }
+    .radar-ring-delay {
+      animation: radar-ping 2.2s cubic-bezier(0, 0, 0.2, 1) infinite 1.1s;
+    }
+    @keyframes haptic-vibe {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-3px); }
+      40% { transform: translateX(3px); }
+      60% { transform: translateX(-2px); }
+      80% { transform: translateX(2px); }
+    }
+    .haptic-active {
+      animation: haptic-vibe 0.25s linear infinite;
+    }
+    @keyframes sos-pulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.6); }
+      50% { box-shadow: 0 0 0 18px rgba(220, 38, 38, 0); }
+    }
+    .sos-btn-pulse {
+      animation: sos-pulse 1.8s infinite;
+    }
+
+    /* High contrast mode overrides */
+    body.high-contrast {
+      background-color: #000000 !important;
+      color: #ffffff !important;
+    }
+    body.high-contrast .hc-card {
+      background-color: #0f172a !important;
+      border: 2px solid #facc15 !important;
+      color: #ffffff !important;
+    }
+    body.high-contrast .hc-muted {
+      color: #e2e8f0 !important;
+    }
+    body.high-contrast .hc-nav {
+      background-color: #000000 !important;
+      border-bottom: 2px solid #facc15 !important;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 font-sans antialiased min-h-screen flex flex-col">
+
+  <!-- Toast Notification Container (replaces alert/confirm) -->
+  <div id="toast-container" class="fixed top-20 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <!-- Top Navigation Bar -->
+  <header class="hc-nav sticky top-0 z-40 bg-white/95 backdrop-blur border-b border-slate-200 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-16">
+        <!-- Brand Logo -->
+        <button onclick="switchTab('overview')" class="flex items-center gap-3 text-left focus:outline-none focus:ring-2 focus:ring-tealbrand-600 rounded-xl p-1">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-tealbrand-700 to-tealbrand-900 flex items-center justify-center text-white shadow-md">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v18m0-18l-3 3m3-3l3 3M5 12h2m10 0h2M7.5 7.5l1.5 1.5m6 6l1.5 1.5M16.5 7.5L15 9m-6 6l-1.5 1.5"/>
+            </svg>
+          </div>
+          <div>
+            <div class="font-extrabold text-tealbrand-900 leading-tight tracking-tight text-base sm:text-lg">VisionTech</div>
+            <div class="hc-muted text-[11px] font-medium text-slate-500 -mt-0.5">Smart Cane Portal</div>
+          </div>
+        </button>
+
+        <!-- Desktop Navigation -->
+        <nav class="hidden md:flex items-center gap-1" aria-label="Main navigation">
+          <button data-tab="overview" onclick="switchTab('overview')" class="nav-btn px-4 py-2 rounded-xl text-sm font-semibold transition-all">Overview</button>
+          <button data-tab="monitor" onclick="switchTab('monitor')" class="nav-btn px-4 py-2 rounded-xl text-sm font-semibold transition-all">Live Monitor</button>
+          <button data-tab="contacts" onclick="switchTab('contacts')" class="nav-btn px-4 py-2 rounded-xl text-sm font-semibold transition-all">Contacts & Alerts</button>
+          <button data-tab="settings" onclick="switchTab('settings')" class="nav-btn px-4 py-2 rounded-xl text-sm font-semibold transition-all">Settings</button>
+        </nav>
+
+        <!-- Live Connection Pill -->
+        <div class="flex items-center gap-2">
+          <button onclick="toggleConnection()" id="header-conn-pill" class="flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-bold border transition-all bg-emerald-50 text-emerald-800 border-emerald-200 hover:bg-emerald-100">
+            <span id="header-conn-dot" class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
+            <span id="header-conn-text">Connected</span>
+          </button>
+          <!-- Mobile Menu Button -->
+          <button onclick="toggleMobileMenu()" class="md:hidden p-2 rounded-xl text-slate-600 hover:bg-slate-100" aria-label="Open menu">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+    </div>
+    <!-- Mobile Navigation Drawer -->
+    <div id="mobile-menu" class="hidden md:hidden border-t border-slate-200 bg-white px-4 py-3 space-y-1">
+      <button data-tab="overview" onclick="switchTab('overview'); toggleMobileMenu()" class="mobile-nav-btn w-full text-left px-4 py-3 rounded-xl text-sm font-semibold">Overview / Product</button>
+      <button data-tab="monitor" onclick="switchTab('monitor'); toggleMobileMenu()" class="mobile-nav-btn w-full text-left px-4 py-3 rounded-xl text-sm font-semibold">Live Monitor Dashboard</button>
+      <button data-tab="contacts" onclick="switchTab('contacts'); toggleMobileMenu()" class="mobile-nav-btn w-full text-left px-4 py-3 rounded-xl text-sm font-semibold">Emergency Contacts & Alerts</button>
+      <button data-tab="settings" onclick="switchTab('settings'); toggleMobileMenu()" class="mobile-nav-btn w-full text-left px-4 py-3 rounded-xl text-sm font-semibold">Settings & Accessibility</button>
+    </div>
+  </header>
+
+  <!-- Emergency Active Banner (hidden by default) -->
+  <div id="sos-global-banner" class="hidden bg-red-600 text-white px-4 py-3 shadow-lg">
+    <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2">
+      <div class="flex items-center gap-3 font-bold text-sm sm:text-base">
+        <span class="w-3 h-3 rounded-full bg-white animate-ping"></span>
+        <span>EMERGENCY SOS ACTIVE — GSM/SMS alerts sent with live GPS coordinates!</span>
+      </div>
+      <button onclick="resolveSOS()" class="px-4 py-1.5 bg-white text-red-700 font-bold text-xs rounded-lg hover:bg-red-50 transition">Resolve Alert</button>
+    </div>
+  </div>
+
+  <!-- Main Content Container -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+
+    <!-- ==================== TAB 1: OVERVIEW / PRODUCT ==================== -->
+    <section id="tab-overview" class="tab-panel space-y-10">
+      <!-- Hero Section -->
+      <div class="rounded-3xl bg-gradient-to-br from-tealbrand-900 via-tealbrand-800 to-slate-900 text-white p-8 sm:p-12 shadow-xl overflow-hidden relative">
+        <div class="absolute -right-16 -top-16 w-72 h-72 rounded-full bg-tealbrand-500/20 blur-3xl"></div>
+        <div class="relative z-10 max-w-3xl space-y-6">
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-tealbrand-700/60 border border-tealbrand-400/30 text-tealbrand-100 text-xs font-semibold">
+            Alternative 3 • Multi-Sensor Detection & GPS Tracking
+          </div>
+          <h1 class="text-3xl sm:text-5xl font-extrabold tracking-tight leading-tight">
+            Empowering Safe &amp; Independent Mobility
+          </h1>
+          <p class="text-tealbrand-50/90 text-base sm:text-lg leading-relaxed">
+            VisionTech Solutions' Smart Cane integrates ultrasonic obstacle sensing, water hazard detection, haptic vibration, voice alerts, and real-time GPS/GSM emergency tracking—connected directly to your mobile app and caregiver portal.
+          </p>
+          <div class="flex flex-wrap gap-3 pt-2">
+            <button onclick="switchTab('monitor')" class="px-6 py-3.5 rounded-2xl bg-tealbrand-500 hover:bg-tealbrand-400 text-tealbrand-950 font-bold text-sm sm:text-base shadow-lg transition transform hover:-translate-y-0.5">
+              Open Live Monitor →
+            </button>
+            <button onclick="switchTab('contacts')" class="px-6 py-3.5 rounded-2xl bg-white/10 hover:bg-white/20 text-white border border-white/25 font-semibold text-sm sm:text-base transition">
+              Configure Caregiver Contacts
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Key Specifications Grid -->
+      <div>
+        <h2 class="text-2xl font-bold mb-5">Key Hardware &amp; System Specifications</h2>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+          <div class="hc-card bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
+            <div class="w-10 h-10 rounded-xl bg-tealbrand-50 text-tealbrand-700 flex items-center justify-center mb-3">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8.111 16.404a5.5 5.5 0 017.778 0M12 20h.01m-7.08-7.071c3.904-3.905 10.236-3.905 14.141 0M1.394 9.393c5.857-5.857 15.355-5.857 21.213 0"/></svg>
+            </div>
+            <div class="text-lg font-extrabold text-tealbrand-900">0.5m – 2.0m</div>
+            <div class="hc-muted text-xs text-slate-500 mt-1">Ultrasonic obstacle detection range (&lt;1s alert)</div>
+          </div>
+
+          <div class="hc-card bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
+            <div class="w-10 h-10 rounded-xl bg-sky-50 text-sky-700 flex items-center justify-center mb-3">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3s-6 7.5-6 11a6 6 0 1012 0c0-3.5-6-11-6-11z"/></svg>
+            </div>
+            <div class="text-lg font-extrabold text-tealbrand-900">Water Sensor</div>
+            <div class="hc-muted text-xs text-slate-500 mt-1">Instant puddle &amp; wet surface slip warning</div>
+          </div>
+
+          <div class="hc-card bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
+            <div class="w-10 h-10 rounded-xl bg-red-50 text-red-600 flex items-center justify-center mb-3">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/></svg>
+            </div>
+            <div class="text-lg font-extrabold text-tealbrand-900">&lt; 5 sec SOS</div>
+            <div class="hc-muted text-xs text-slate-500 mt-1">Real-time GPS &amp; GSM/SMS emergency dispatch</div>
+          </div>
+
+          <div class="hc-card bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
+            <div class="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center mb-3">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+            </div>
+            <div class="text-lg font-extrabold text-tealbrand-900">12–16 Hours</div>
+            <div class="hc-muted text-xs text-slate-500 mt-1">Rechargeable battery active runtime per charge</div>
+          </div>
+
+          <div class="hc-card bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
+            <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center mb-3">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>
+            </div>
+            <div class="text-lg font-extrabold text-tealbrand-900">IP65 / IP67</div>
+            <div class="hc-muted text-xs text-slate-500 mt-1">Durable weatherproof polycarbonate body</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- How It Connects -->
+      <div class="hc-card bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-sm">
+        <h2 class="text-2xl font-bold mb-2">How the Smart Cane Connects</h2>
+        <p class="hc-muted text-slate-500 text-sm mb-6">Seamless end-to-end safety architecture bridging the physical cane, user smartphone, and caregiver portal.</p>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <div class="rounded-2xl bg-slate-50 p-5 border border-slate-200/80">
+            <div class="text-xs font-bold uppercase tracking-wider text-tealbrand-700 mb-2">Step 1 • On the Cane</div>
+            <h3 class="font-bold text-lg mb-1">Sensors &amp; Haptic Alerts</h3>
+            <p class="hc-muted text-sm text-slate-600">Arduino/ESP32 microcontroller reads ultrasonic &amp; water sensors in real time, triggering instant vibration motors and buzzer warnings.</p>
+          </div>
+          <div class="rounded-2xl bg-slate-50 p-5 border border-slate-200/80">
+            <div class="text-xs font-bold uppercase tracking-wider text-tealbrand-700 mb-2">Step 2 • Mobile App Sync</div>
+            <h3 class="font-bold text-lg mb-1">Bluetooth &amp; Firebase Cloud</h3>
+            <p class="hc-muted text-sm text-slate-600">The cane pairs with the user's mobile app to deliver voice notifications ("Obstacle ahead!") and sync live battery &amp; GPS data.</p>
+          </div>
+          <div class="rounded-2xl bg-slate-50 p-5 border border-slate-200/80">
+            <div class="text-xs font-bold uppercase tracking-wider text-tealbrand-700 mb-2">Step 3 • Caregiver Portal</div>
+            <h3 class="font-bold text-lg mb-1">GPS Tracking &amp; SOS Dispatch</h3>
+            <p class="hc-muted text-sm text-slate-600">Family members monitor live coordinates and receive automated GSM/SMS alerts within 5 seconds when the SOS button is pressed.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: LIVE MONITOR DASHBOARD ==================== -->
+    <section id="tab-monitor" class="tab-panel hidden space-y-6">
+      <!-- Top Control Strip -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <!-- Connection Card -->
+        <div class="hc-card bg-white rounded-2xl p-5 border border-slate-200 shadow-sm flex items-center justify-between gap-4">
+          <div>
+            <div class="hc-muted text-xs font-semibold uppercase tracking-wider text-slate-500">Device Connection</div>
+            <div id="conn-status-label" class="text-lg font-extrabold text-emerald-700 mt-0.5">Bluetooth &amp; Cloud Sync</div>
+            <div class="hc-muted text-xs text-slate-500 mt-1">ID: <span class="font-mono font-semibold text-slate-700">VT-SC3-0429</span> • Firebase: <span id="firebase-sync-label" class="text-emerald-600 font-semibold">Live</span></div>
+          </div>
+          <button onclick="toggleConnection()" id="conn-toggle-btn" class="px-4 py-2.5 rounded-xl text-xs font-bold bg-tealbrand-700 hover:bg-tealbrand-800 text-white transition">
+            Disconnect
+          </button>
+        </div>
+
+        <!-- Battery Card -->
+        <div class="hc-card bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
+          <div class="flex items-center justify-between mb-2">
+            <span class="hc-muted text-xs font-semibold uppercase tracking-wider text-slate-500">Battery Level</span>
+            <span id="battery-pct-text" class="text-sm font-extrabold text-tealbrand-800">84%</span>
+          </div>
+          <div class="w-full h-3 bg-slate-200 rounded-full overflow-hidden mb-3">
+            <div id="battery-bar" class="h-full bg-emerald-500 rounded-full transition-all duration-500" style="width: 84%;"></div>
+          </div>
+          <div class="flex items-center justify-between gap-2">
+            <span id="battery-est-text" class="hc-muted text-xs text-slate-500">~12.5 hrs remaining</span>
+            <button onclick="simulateLowBattery()" class="px-3 py-1 rounded-lg text-[11px] font-bold bg-amber-100 text-amber-800 hover:bg-amber-200 transition">
+              Simulate Low Battery
+            </button>
+          </div>
+        </div>
+
+        <!-- Emergency SOS Button Card -->
+        <div class="hc-card bg-white rounded-2xl p-5 border border-red-200 shadow-sm flex items-center justify-between gap-3">
+          <div>
+            <div class="text-xs font-bold uppercase tracking-wider text-red-600">Emergency Dispatch</div>
+            <div class="hc-muted text-xs text-slate-500 mt-1">Logs GPS &amp; sends GSM/SMS alert in &lt;5s</div>
+          </div>
+          <button onclick="triggerSOS()" id="sos-trigger-btn" class="sos-btn-pulse px-5 py-3.5 rounded-2xl bg-red-600 hover:bg-red-700 text-white font-extrabold text-sm shadow-lg transition active:scale-95">
+            SOS ALERT
+          </button>
+        </div>
+      </div>
+
+      <!-- Main Simulator Grid -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <!-- Left Column: Obstacle & Water Hazard Simulators -->
+        <div class="space-y-6">
+          <!-- Ultrasonic Obstacle Detection Simulator -->
+          <div class="hc-card bg-white rounded-2xl p-6 border border-slate-200 shadow-sm space-y-5">
+            <div class="flex items-start justify-between gap-3">
+              <div>
+                <h3 class="text-lg font-bold">Ultrasonic Obstacle Detection</h3>
+                <p class="hc-muted text-xs text-slate-500">Slide to simulate distance to an object ahead (0.2m – 3.0m)</p>
+              </div>
+              <span id="obstacle-badge" class="px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800">CLEAR</span>
+            </div>
+
+            <!-- Distance Readout & Haptic Indicator -->
+            <div class="flex items-center justify-between rounded-2xl bg-slate-50 p-4 border border-slate-200">
+              <div>
+                <div class="hc-muted text-xs font-semibold text-slate-500">Measured Distance</div>
+                <div id="distance-readout" class="text-4xl font-extrabold text-tealbrand-900 tabular-nums">2.4 m</div>
+              </div>
+              <div id="haptic-indicator" class="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-200 text-slate-600 text-xs font-bold transition-all">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z"/></svg>
+                <span id="haptic-text">Haptic Idle</span>
+              </div>
+            </div>
+
+            <!-- Slider -->
+            <div>
+              <input id="obstacle-slider" type="range" min="0.2" max="3.0" step="0.1" value="2.4"
+                oninput="updateObstacleDistance(this.value)"
+                class="w-full h-3 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-tealbrand-600" />
+              <div class="flex justify-between text-[11px] font-medium text-slate-500 mt-1.5">
+                <span>0.2m (Danger)</span>
+                <span id="threshold-marker-label">Threshold: 1.5m</span>
+                <span>3.0m (Clear)</span>
+              </div>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+              <label class="flex items-center gap-2 text-xs font-semibold cursor-pointer">
+                <input type="checkbox" id="voice-alert-quick" checked onchange="syncVoiceToggle(this.checked)" class="w-4 h-4 accent-tealbrand-600 rounded" />
+                Voice Alert ("Obstacle ahead!")
+              </label>
+              <button onclick="speakAlert('Obstacle ahead. Please proceed with caution.')" class="px-3 py-1.5 rounded-lg bg-tealbrand-50 text-tealbrand-800 hover:bg-tealbrand-100 text-xs font-bold transition">
+                Test Voice Output
+              </button>
+            </div>
+          </div>
+
+          <!-- Water / Wet Surface Hazard Detection -->
+          <div class="hc-card bg-white rounded-2xl p-6 border border-slate-200 shadow-sm space-y-4">
+            <div class="flex items-center justify-between">
+              <div>
+                <h3 class="text-lg font-bold">Water / Wet Surface Sensor</h3>
+                <p class="hc-muted text-xs text-slate-500">Simulate puddle or slippery floor detection</p>
+              </div>
+              <button id="water-toggle-btn" onclick="toggleWaterHazard()" class="px-4 py-2 rounded-xl text-xs font-bold bg-sky-100 text-sky-800 hover:bg-sky-200 transition">
+                Trigger Wet Hazard
+              </button>
+            </div>
+
+            <div id="water-alert-banner" class="hidden rounded-2xl bg-sky-600 text-white p-4 flex items-center gap-3 shadow">
+              <svg class="w-6 h-6 flex-shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3s-6 7.5-6 11a6 6 0 1012 0c0-3.5-6-11-6-11z"/></svg>
+              <div>
+                <div class="font-bold text-sm">WET SURFACE HAZARD DETECTED</div>
+                <div class="text-xs text-sky-100">Continuous triple-pulse haptic alert sent to user handle.</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Column: Live GPS Location Tracking Map Card -->
+        <div class="hc-card bg-white rounded-2xl p-6 border border-slate-200 shadow-sm flex flex-col justify-between space-y-4">
+          <div class="flex items-center justify-between">
+            <div>
+              <h3 class="text-lg font-bold">Live GPS Location Tracking</h3>
+              <p class="hc-muted text-xs text-slate-500" id="gps-area-label">Kota Bharu, Kelantan, Malaysia</p>
+            </div>
+            <button onclick="updateGPSLocation()" class="px-4 py-2 rounded-xl bg-tealbrand-700 hover:bg-tealbrand-800 text-white text-xs font-bold transition shadow-sm">
+              Update Location
+            </button>
+          </div>
+
+          <!-- Stylized Interactive SVG Radar Map -->
+          <div class="relative w-full h-64 sm:h-72 rounded-2xl overflow-hidden bg-slate-100 border border-slate-200">
+            <!-- Map Grid & Roads SVG -->
+            <svg class="w-full h-full" viewBox="0 0 600 320" preserveAspectRatio="xMidYMid slice">
+              <defs>
+                <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+                  <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#e2e8f0" stroke-width="1"/>
+                </pattern>
+              </defs>
+              <rect width="600" height="320" fill="#f1f5f9"/>
+              <rect width="600" height="320" fill="url(#grid)"/>
+              <!-- Mock roads & river -->
+              <path d="M -20 90 Q 150 60 320 140 T 620 110" fill="none" stroke="#cbd5e1" stroke-width="14" stroke-linecap="round"/>
+              <path d="M 120 -20 L 210 340" fill="none" stroke="#cbd5e1" stroke-width="10"/>
+              <path d="M 390 -20 L 360 340" fill="none" stroke="#cbd5e1" stroke-width="8"/>
+              <path d="M -10 240 Q 250 220 610 270" fill="none" stroke="#bae6fd" stroke-width="18"/>
+              <!-- Labels -->
+              <text x="20" y="25" fill="#64748b" font-size="11" font-weight="600">Simulated Live GPS Feed</text>
+              <text id="map-label-zone" x="420" y="295" fill="#0f766e" font-size="11" font-weight="700">Zone: Safe Perimeter</text>
+            </svg>
+
+            <!-- Pulsing Map Pin -->
+            <div id="map-pin-wrapper" class="absolute transition-all duration-700 ease-out" style="left: 50%; top: 46%; transform: translate(-50%, -50%);">
+              <div class="relative flex items-center justify-center">
+                <div class="radar-ring absolute w-14 h-14 rounded-full bg-tealbrand-500/40"></div>
+                <div class="radar-ring-delay absolute w-14 h-14 rounded-full bg-tealbrand-500/30"></div>
+                <div id="map-pin-dot" class="relative z-10 w-6 h-6 rounded-full bg-tealbrand-700 border-4 border-white shadow-lg"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Coordinates Readout -->
+          <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 text-xs">
+            <div class="rounded-xl bg-slate-50 p-3 border border-slate-200">
+              <div class="hc-muted text-slate-500">Latitude</div>
+              <div id="gps-lat" class="font-mono font-bold text-slate-800 mt-0.5">6.1254° N</div>
+            </div>
+            <div class="rounded-xl bg-slate-50 p-3 border border-slate-200">
+              <div class="hc-muted text-slate-500">Longitude</div>
+              <div id="gps-lng" class="font-mono font-bold text-slate-800 mt-0.5">102.2386° E</div>
+            </div>
+            <div class="rounded-xl bg-slate-50 p-3 border border-slate-200 col-span-2 sm:col-span-1">
+              <div class="hc-muted text-slate-500">Last Updated</div>
+              <div id="gps-time" class="font-mono font-bold text-tealbrand-800 mt-0.5">Just now</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: EMERGENCY CONTACTS & ALERTS ==================== -->
+    <section id="tab-contacts" class="tab-panel hidden space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <!-- Manage Emergency Contacts -->
+        <div class="hc-card bg-white rounded-2xl p-6 border border-slate-200 shadow-sm space-y-5">
+          <div class="flex items-center justify-between">
+            <div>
+              <h2 class="text-xl font-bold">Emergency Contacts</h2>
+              <p class="hc-muted text-xs text-slate-500">Contacts notified via GSM/SMS when SOS is triggered</p>
+            </div>
+            <button onclick="testNotification()" class="px-3.5 py-2 rounded-xl bg-tealbrand-50 text-tealbrand-800 hover:bg-tealbrand-100 text-xs font-bold transition">
+              Test Alert
+            </button>
+          </div>
+
+          <!-- Add Contact Form -->
+          <form onsubmit="addContact(event)" class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            <input id="contact-name" type="text" required placeholder="Full Name" class="px-3 py-2.5 rounded-xl border border-slate-300 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-tealbrand-500" />
+            <input id="contact-phone" type="tel" required placeholder="+60 12-345 6789" class="px-3 py-2.5 rounded-xl border border-slate-300 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-tealbrand-500" />
+            <button type="submit" class="px-4 py-2.5 rounded-xl bg-tealbrand-700 hover:bg-tealbrand-800 text-white font-bold text-sm transition">
+              + Add Contact
+            </button>
+          </form>
+
+          <!-- Contact List -->
+          <div id="contacts-list" class="space-y-3"></div>
+        </div>
+
+        <!-- Activity & Alert History Log -->
+        <div class="hc-card bg-white rounded-2xl p-6 border border-slate-200 shadow-sm space-y-4">
+          <div class="flex items-center justify-between">
+            <div>
+              <h2 class="text-xl font-bold">Activity &amp; Alert History</h2>
+              <p class="hc-muted text-xs text-slate-500">Real-time log of obstacle, water, battery, and SOS events</p>
+            </div>
+            <button onclick="clearLogs()" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition">
+              Clear Log
+            </button>
+          </div>
+          <div id="alert-log-list" class="space-y-2.5 max-h-[420px] overflow-y-auto pr-1"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 4: SETTINGS & ACCESSIBILITY ==================== -->
+    <section id="tab-settings" class="tab-panel hidden space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <!-- Accessibility & Preferences -->
+        <div class="hc-card bg-white rounded-2xl p-6 border border-slate-200 shadow-sm space-y-6">
+          <h2 class="text-xl font-bold">Accessibility &amp; Alert Settings</h2>
+
+          <!-- High Contrast Mode -->
+          <div class="flex items-center justify-between gap-4 pb-4 border-b border-slate-200">
+            <div>
+              <div class="font-semibold text-sm">High-Contrast Mode</div>
+              <div class="hc-muted text-xs text-slate-500">Improves legibility for low-vision caregivers and users</div>
+            </div>
+            <button id="hc-toggle-btn" onclick="toggleHighContrast()" class="px-4 py-2 rounded-xl text-xs font-bold bg-slate-200 text-slate-800 hover:bg-slate-300 transition">
+              Off
+            </button>
+          </div>
+
+          <!-- Voice Alerts -->
+          <div class="flex items-center justify-between gap-4 pb-4 border-b border-slate-200">
+            <div>
+              <div class="font-semibold text-sm">Voice Alerts (Web Speech API)</div>
+              <div class="hc-muted text-xs text-slate-500">Spoken warnings like "Obstacle ahead!" on hazard detection</div>
+            </div>
+            <button id="voice-settings-btn" onclick="syncVoiceToggle(!state.voiceEnabled)" class="px-4 py-2 rounded-xl text-xs font-bold bg-tealbrand-700 text-white transition">
+              Enabled
+            </button>
+          </div>
+
+          <!-- Obstacle Threshold -->
+          <div class="space-y-2 pb-4 border-b border-slate-200">
+            <div class="flex justify-between items-center">
+              <div class="font-semibold text-sm">Alert Sensitivity Threshold</div>
+              <span id="settings-threshold-val" class="font-mono font-bold text-sm text-tealbrand-700">1.5 m</span>
+            </div>
+            <input type="range" min="0.5" max="2.0" step="0.1" value="1.5" oninput="updateThreshold(this.value)" class="w-full h-2.5 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-tealbrand-600" />
+            <div class="hc-muted text-xs text-slate-500">Triggers warnings whenever an object is closer than this distance.</div>
+          </div>
+
+          <!-- Vibration Intensity -->
+          <div class="space-y-2">
+            <div class="font-semibold text-sm">Haptic Vibration Intensity</div>
+            <div class="grid grid-cols-3 gap-2">
+              <button onclick="setVibration('Low')" class="vibe-btn px-3 py-2.5 rounded-xl text-xs font-bold border transition" data-vibe="Low">Low</button>
+              <button onclick="setVibration('Medium')" class="vibe-btn px-3 py-2.5 rounded-xl text-xs font-bold border transition" data-vibe="Medium">Medium</button>
+              <button onclick="setVibration('High')" class="vibe-btn px-3 py-2.5 rounded-xl text-xs font-bold border transition" data-vibe="High">High</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Device Firmware & Project Credits -->
+        <div class="hc-card bg-white rounded-2xl p-6 border border-slate-200 shadow-sm space-y-5">
+          <h2 class="text-xl font-bold">Device Firmware &amp; Project Info</h2>
+          <div class="grid grid-cols-2 gap-3 text-xs">
+            <div class="rounded-xl bg-slate-50 p-3.5 border border-slate-200">
+              <div class="hc-muted text-slate-500">Model</div>
+              <div class="font-bold text-slate-800 mt-0.5">VisionTech Smart Cane v3</div>
+            </div>
+            <div class="rounded-xl bg-slate-50 p-3.5 border border-slate-200">
+              <div class="hc-muted text-slate-500">Firmware</div>
+              <div class="font-mono font-bold text-slate-800 mt-0.5">FW 2.4.1-RC</div>
+            </div>
+            <div class="rounded-xl bg-slate-50 p-3.5 border border-slate-200">
+              <div class="hc-muted text-slate-500">Ingress Protection</div>
+              <div class="font-bold text-slate-800 mt-0.5">IP65 / IP67 Rated</div>
+            </div>
+            <div class="rounded-xl bg-slate-50 p-3.5 border border-slate-200">
+              <div class="hc-muted text-slate-500">Sync Backend</div>
+              <div class="font-bold text-slate-800 mt-0.5">Firebase RTDB (Mock)</div>
+            </div>
+          </div>
+
+          <div class="rounded-2xl bg-tealbrand-50 border border-tealbrand-200 p-5 space-y-2">
+            <div class="text-xs font-bold uppercase tracking-wider text-tealbrand-800">UiTM ISP640 — Computing Project Management</div>
+            <div class="text-sm font-bold text-tealbrand-950">VisionTech Solutions Project Team (CS240 4A/4C)</div>
+            <ul class="text-xs text-tealbrand-900 space-y-1 pt-1 list-disc list-inside">
+              <li>Nur Maijannah binti Razmi (2026360551)</li>
+              <li>Nur Aina Nabihah binti Zukhri (2026131777)</li>
+              <li>Siti Nurain binti Ibrahim (2025432488)</li>
+              <li>Rogayah binti Razali (2024544305)</li>
+            </ul>
+            <div class="text-[11px] text-tealbrand-800 pt-2">Prepared for: PM Dr. Ainul Azila binti Che Fauzi</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Footer -->
+  <footer class="border-t border-slate-200 bg-white py-5 mt-8">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
+      <div>© 2026 VisionTech Solutions — Smart Cane Companion Portal (Alternative 3)</div>
+      <div>Theme: Smart Living &amp; Community • UiTM ISP640</div>
+    </div>
+  </footer>
+
+  <!-- ==================== APPLICATION LOGIC ==================== -->
+  <script>
+    const state = {
+      connected: true,
+      battery: 84,
+      distance: 2.4,
+      threshold: 1.5,
+      voiceEnabled: true,
+      waterHazard: false,
+      sosActive: false,
+      highContrast: false,
+      vibration: 'Medium',
+      gpsIndex: 0,
+      lastSpokenAt: 0,
+      locations: [
+        { area: 'Kota Bharu, Kelantan, Malaysia', lat: '6.1254° N', lng: '102.2386° E', x: '50%', y: '46%' },
+        { area: 'UiTM Cawangan Kelantan, Machang', lat: '5.7568° N', lng: '102.2735° E', x: '64%', y: '58%' },
+        { area: 'KL Sentral, Kuala Lumpur, Malaysia', lat: '3.1341° N', lng: '101.6869° E', x: '34%', y: '38%' },
+        { area: 'Suria KLCC, Kuala Lumpur, Malaysia', lat: '3.1579° N', lng: '101.7116° E', x: '46%', y: '28%' }
+      ],
+      contacts: [
+        { id: 1, name: 'Ahmad bin Yusof (Family)', phone: '+60 12-345 6789', sms: true },
+        { id: 2, name: 'Caregiver Hotline (JKM)', phone: '+60 3-8323 1000', sms: true }
+      ],
+      logs: [
+        { type: 'info', msg: 'Smart Cane VT-SC3-0429 connected via Bluetooth & Firebase Sync.', time: nowTime() },
+        { type: 'info', msg: 'GPS lock acquired: Kota Bharu, Kelantan (6.1254° N, 102.2386° E).', time: nowTime() }
+      ]
+    };
+
+    function nowTime() {
+      return new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    }
+
+    // Toast notification helper
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const colors = {
+        info: 'bg-tealbrand-900 text-white border-tealbrand-700',
+        warn: 'bg-amber-600 text-white border-amber-500',
+        danger: 'bg-red-600 text-white border-red-500',
+        water: 'bg-sky-600 text-white border-sky-500'
+      };
+      const el = document.createElement('div');
+      el.className = `pointer-events-auto rounded-2xl border px-4 py-3 text-xs sm:text-sm font-semibold shadow-xl transition-all duration-300 ${colors[type] || colors.info}`;
+      el.textContent = message;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transform = 'translateX(20px)';
+        setTimeout(() => el.remove(), 300);
+      }, 3200);
+    }
+
+    // Add entry to Activity & Alert History log
+    function addLog(msg, type = 'info') {
+      state.logs.unshift({ msg, type, time: nowTime() });
+      if (state.logs.length > 40) state.logs.pop();
+      renderLogs();
+    }
+
+    // Tab Navigation
+    function switchTab(tabId) {
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+      document.getElementById(`tab-${tabId}`).classList.remove('hidden');
+
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const active = btn.dataset.tab === tabId;
+        btn.className = active
+          ? 'nav-btn px-4 py-2 rounded-xl text-sm font-bold bg-tealbrand-700 text-white shadow-sm transition-all'
+          : 'nav-btn px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 transition-all';
+      });
+      document.querySelectorAll('.mobile-nav-btn').forEach(btn => {
+        const active = btn.dataset.tab === tabId;
+        btn.className = active
+          ? 'mobile-nav-btn w-full text-left px-4 py-3 rounded-xl text-sm font-bold bg-tealbrand-700 text-white'
+          : 'mobile-nav-btn w-full text-left px-4 py-3 rounded-xl text-sm font-semibold text-slate-700 hover:bg-slate-100';
+      });
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function toggleMobileMenu() {
+      document.getElementById('mobile-menu').classList.toggle('hidden');
+    }
+
+    // Connection Toggle
+    function toggleConnection() {
+      state.connected = !state.connected;
+      const pill = document.getElementById('header-conn-pill');
+      const dot = document.getElementById('header-conn-dot');
+      const text = document.getElementById('header-conn-text');
+      const statusLabel = document.getElementById('conn-status-label');
+      const fbLabel = document.getElementById('firebase-sync-label');
+      const btn = document.getElementById('conn-toggle-btn');
+
+      if (state.connected) {
+        pill.className = 'flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-bold border transition-all bg-emerald-50 text-emerald-800 border-emerald-200 hover:bg-emerald-100';
+        dot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse';
+        text.textContent = 'Connected';
+        statusLabel.textContent = 'Bluetooth & Cloud Sync';
+        statusLabel.className = 'text-lg font-extrabold text-emerald-700 mt-0.5';
+        fbLabel.textContent = 'Live';
+        fbLabel.className = 'text-emerald-600 font-semibold';
+        btn.textContent = 'Disconnect';
+        btn.className = 'px-4 py-2.5 rounded-xl text-xs font-bold bg-tealbrand-700 hover:bg-tealbrand-800 text-white transition';
+        addLog('Device reconnected to Mobile App & Firebase Cloud.', 'info');
+        showToast('Smart Cane Connected', 'info');
+      } else {
+        pill.className = 'flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-bold border transition-all bg-slate-100 text-slate-600 border-slate-300';
+        dot.className = 'w-2.5 h-2.5 rounded-full bg-slate-400';
+        text.textContent = 'Offline';
+        statusLabel.textContent = 'Disconnected (Local Only)';
+        statusLabel.className = 'text-lg font-extrabold text-slate-500 mt-0.5';
+        fbLabel.textContent = 'Paused';
+        fbLabel.className = 'text-slate-500 font-semibold';
+        btn.textContent = 'Reconnect';
+        btn.className = 'px-4 py-2.5 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white transition';
+        addLog('Device disconnected. Local obstacle buzzer remains active.', 'warn');
+        showToast('Device Disconnected — Offline Mode', 'warn');
+      }
+    }
+
+    // Battery Simulation
+    function simulateLowBattery() {
+      state.battery = state.battery > 20 ? 15 : 84;
+      const bar = document.getElementById('battery-bar');
+      const pct = document.getElementById('battery-pct-text');
+      const est = document.getElementById('battery-est-text');
+      bar.style.width = `${state.battery}%`;
+      pct.textContent = `${state.battery}%`;
+
+      if (state.battery <= 20) {
+        bar.className = 'h-full bg-amber-500 rounded-full transition-all duration-500';
+        est.textContent = '~1.8 hrs remaining — Charge soon!';
+        addLog(`LOW BATTERY WARNING: Smart Cane battery at ${state.battery}%.`, 'warn');
+        showToast(`Low Battery Alert: ${state.battery}% remaining`, 'warn');
+        speakAlert('Warning. Smart cane battery is running low.');
+      } else {
+        bar.className = 'h-full bg-emerald-500 rounded-full transition-all duration-500';
+        est.textContent = '~12.5 hrs remaining';
+        addLog(`Battery restored to ${state.battery}% (Simulated charge).`, 'info');
+        showToast('Battery Charged to 84%', 'info');
+      }
+    }
+
+    // Web Speech API Voice Alert
+    function speakAlert(text) {
+      if (!state.voiceEnabled || !('speechSynthesis' in window)) return;
+      try {
+        window.speechSynthesis.cancel();
+        const utter = new SpeechSynthesisUtterance(text);
+        utter.rate = 1.05;
+        utter.pitch = 1.0;
+        window.speechSynthesis.speak(utter);
+      } catch (e) { /* Ignore speech errors in restricted environments */ }
+    }
+
+    function syncVoiceToggle(enabled) {
+      state.voiceEnabled = enabled;
+      document.getElementById('voice-alert-quick').checked = enabled;
+      const btn = document.getElementById('voice-settings-btn');
+      btn.textContent = enabled ? 'Enabled' : 'Disabled';
+      btn.className = enabled
+        ? 'px-4 py-2 rounded-xl text-xs font-bold bg-tealbrand-700 text-white transition'
+        : 'px-4 py-2 rounded-xl text-xs font-bold bg-slate-200 text-slate-700 transition';
+      showToast(`Voice alerts ${enabled ? 'enabled' : 'disabled'}`, 'info');
+    }
+
+    // Ultrasonic Obstacle Simulator
+    function updateObstacleDistance(val) {
+      state.distance = parseFloat(val);
+      document.getElementById('distance-readout').textContent = `${state.distance.toFixed(1)} m`;
+      const badge = document.getElementById('obstacle-badge');
+      const haptic = document.getElementById('haptic-indicator');
+      const hapticText = document.getElementById('haptic-text');
+
+      if (state.distance <= 0.7) {
+        badge.textContent = 'DANGER CLOSE';
+        badge.className = 'px-3 py-1 rounded-full text-xs font-bold bg-red-100 text-red-700';
+        haptic.className = 'haptic-active flex items-center gap-2 px-4 py-2.5 rounded-xl bg-red-600 text-white text-xs font-bold shadow';
+        hapticText.textContent = `Haptic: ${state.vibration} Pulse`;
+        if (Date.now() - state.lastSpokenAt > 2800) {
+          state.lastSpokenAt = Date.now();
+          speakAlert('Obstacle ahead!');
+          addLog(`OBSTACLE WARNING: Object detected at ${state.distance.toFixed(1)}m ahead.`, 'danger');
+        }
+      } else if (state.distance <= state.threshold) {
+        badge.textContent = 'WARNING';
+        badge.className = 'px-3 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800';
+        haptic.className = 'haptic-active flex items-center gap-2 px-4 py-2.5 rounded-xl bg-amber-500 text-white text-xs font-bold';
+        hapticText.textContent = 'Haptic: Active';
+      } else {
+        badge.textContent = 'CLEAR';
+        badge.className = 'px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800';
+        haptic.className = 'flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-200 text-slate-600 text-xs font-bold';
+        hapticText.textContent = 'Haptic Idle';
+      }
+    }
+
+    function updateThreshold(val) {
+      state.threshold = parseFloat(val);
+      document.getElementById('settings-threshold-val').textContent = `${state.threshold.toFixed(1)} m`;
+      document.getElementById('threshold-marker-label').textContent = `Threshold: ${state.threshold.toFixed(1)}m`;
+      updateObstacleDistance(state.distance);
+    }
+
+    // Water Hazard Toggle
+    function toggleWaterHazard() {
+      state.waterHazard = !state.waterHazard;
+      const banner = document.getElementById('water-alert-banner');
+      const btn = document.getElementById('water-toggle-btn');
+      if (state.waterHazard) {
+        banner.classList.remove('hidden');
+        btn.textContent = 'Clear Wet Hazard';
+        btn.className = 'px-4 py-2 rounded-xl text-xs font-bold bg-sky-600 text-white hover:bg-sky-700 transition';
+        addLog('WATER HAZARD: Wet surface / puddle detected on walking path.', 'water');
+        showToast('Wet Surface Hazard Detected!', 'water');
+        speakAlert('Caution. Wet surface detected ahead.');
+      } else {
+        banner.classList.add('hidden');
+        btn.textContent = 'Trigger Wet Hazard';
+        btn.className = 'px-4 py-2 rounded-xl text-xs font-bold bg-sky-100 text-sky-800 hover:bg-sky-200 transition';
+        addLog('Water hazard cleared. Path is dry.', 'info');
+      }
+    }
+
+    // GPS Location Update
+    function updateGPSLocation() {
+      state.gpsIndex = (state.gpsIndex + 1) % state.locations.length;
+      const loc = state.locations[state.gpsIndex];
+      document.getElementById('gps-area-label').textContent = loc.area;
+      document.getElementById('gps-lat').textContent = loc.lat;
+      document.getElementById('gps-lng').textContent = loc.lng;
+      document.getElementById('gps-time').textContent = nowTime();
+      const pin = document.getElementById('map-pin-wrapper');
+      pin.style.left = loc.x;
+      pin.style.top = loc.y;
+      addLog(`GPS updated: ${loc.area} (${loc.lat}, ${loc.lng}).`, 'info');
+      showToast(`Location updated: ${loc.area}`, 'info');
+    }
+
+    // Emergency SOS Trigger
+    function triggerSOS() {
+      state.sosActive = true;
+      const loc = state.locations[state.gpsIndex];
+      document.getElementById('sos-global-banner').classList.remove('hidden');
+      document.getElementById('map-pin-dot').className = 'relative z-10 w-6 h-6 rounded-full bg-red-600 border-4 border-white shadow-lg';
+      const notified = state.contacts.filter(c => c.sms).length;
+      addLog(`EMERGENCY SOS TRIGGERED at ${loc.lat}, ${loc.lng}. Dispatched GSM/SMS alerts to ${notified} contact(s) in 2.4s.`, 'danger');
+      showToast(`SOS Alert Sent to ${notified} Emergency Contact(s)!`, 'danger');
+      speakAlert('Emergency SOS activated. Alerting your emergency contacts now.');
+    }
+
+    function resolveSOS() {
+      state.sosActive = false;
+      document.getElementById('sos-global-banner').classList.add('hidden');
+      document.getElementById('map-pin-dot').className = 'relative z-10 w-6 h-6 rounded-full bg-tealbrand-700 border-4 border-white shadow-lg';
+      addLog('Emergency SOS alert resolved by caregiver.', 'info');
+      showToast('Emergency SOS Resolved', 'info');
+    }
+
+    // Contacts Management
+    function renderContacts() {
+      const list = document.getElementById('contacts-list');
+      list.innerHTML = state.contacts.map(c => `
+        <div class="flex items-center justify-between gap-3 rounded-2xl bg-slate-50 p-4 border border-slate-200">
+          <div>
+            <div class="font-bold text-sm text-slate-900">${c.name}</div>
+            <div class="font-mono text-xs text-slate-500">${c.phone}</div>
+          </div>
+          <div class="flex items-center gap-2">
+            <button onclick="toggleContactSMS(${c.id})" class="px-3 py-1.5 rounded-lg text-[11px] font-bold transition ${c.sms ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-600'}">
+              SMS: ${c.sms ? 'ON' : 'OFF'}
+            </button>
+            <button onclick="removeContact(${c.id})" class="px-2.5 py-1.5 rounded-lg bg-red-50 text-red-600 hover:bg-red-100 text-[11px] font-bold transition">
+              Remove
+            </button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function addContact(e) {
+      e.preventDefault();
+      const name = document.getElementById('contact-name').value.trim();
+      const phone = document.getElementById('contact-phone').value.trim();
+      if (!name || !phone) return;
+      state.contacts.push({ id: Date.now(), name, phone, sms: true });
+      e.target.reset();
+      renderContacts();
+      addLog(`Added emergency contact: ${name} (${phone}).`, 'info');
+      showToast(`Added ${name}`, 'info');
+    }
+
+    function toggleContactSMS(id) {
+      const c = state.contacts.find(x => x.id === id);
+      if (c) { c.sms = !c.sms; renderContacts(); }
+    }
+
+    function removeContact(id) {
+      state.contacts = state.contacts.filter(x => x.id !== id);
+      renderContacts();
+      showToast('Contact removed', 'info');
+    }
+
+    function testNotification() {
+      const count = state.contacts.filter(c => c.sms).length;
+      addLog(`Test SMS notification sent to ${count} active contact(s).`, 'info');
+      showToast(`Test notification sent to ${count} contact(s)`, 'info');
+    }
+
+    // Logs Rendering
+    function renderLogs() {
+      const container = document.getElementById('alert-log-list');
+      const badges = {
+        info: 'bg-tealbrand-100 text-tealbrand-800',
+        warn: 'bg-amber-100 text-amber-800',
+        danger: 'bg-red-100 text-red-700',
+        water: 'bg-sky-100 text-sky-800'
+      };
+      container.innerHTML = state.logs.map(l => `
+        <div class="rounded-xl bg-slate-50 border border-slate-200 p-3 flex items-start justify-between gap-3">
+          <div class="flex items-start gap-2.5">
+            <span class="px-2 py-0.5 rounded-md text-[10px] font-bold uppercase ${badges[l.type] || badges.info}">${l.type}</span>
+            <span class="text-xs text-slate-700 leading-relaxed">${l.msg}</span>
+          </div>
+          <span class="font-mono text-[10px] text-slate-400 whitespace-nowrap">${l.time}</span>
+        </div>
+      `).join('');
+    }
+
+    function clearLogs() {
+      state.logs = [];
+      renderLogs();
+      showToast('Alert history cleared', 'info');
+    }
+
+    // Accessibility & Settings
+    function toggleHighContrast() {
+      state.highContrast = !state.highContrast;
+      document.body.classList.toggle('high-contrast', state.highContrast);
+      const btn = document.getElementById('hc-toggle-btn');
+      btn.textContent = state.highContrast ? 'On' : 'Off';
+      btn.className = state.highContrast
+        ? 'px-4 py-2 rounded-xl text-xs font-bold bg-yellow-400 text-black transition'
+        : 'px-4 py-2 rounded-xl text-xs font-bold bg-slate-200 text-slate-800 hover:bg-slate-300 transition';
+    }
+
+    function setVibration(level) {
+      state.vibration = level;
+      document.querySelectorAll('.vibe-btn').forEach(btn => {
+        const active = btn.dataset.vibe === level;
+        btn.className = active
+          ? 'vibe-btn px-3 py-2.5 rounded-xl text-xs font-bold border border-tealbrand-700 bg-tealbrand-700 text-white transition'
+          : 'vibe-btn px-3 py-2.5 rounded-xl text-xs font-bold border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 transition';
+      });
+      showToast(`Haptic intensity set to ${level}`, 'info');
+    }
+
+    // Initialize App
+    switchTab('overview');
+    renderContacts();
+    renderLogs();
+    setVibration('Medium');
+  </script>
+</body>
+</html>
