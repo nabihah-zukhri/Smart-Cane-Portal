@@ -678,7 +678,7 @@
       document.getElementById('mobile-menu').classList.toggle('hidden');
     }
 
-    // Connection Toggle
+        // Connection Toggle
     function toggleConnection() {
       state.connected = !state.connected;
       const pill = document.getElementById('header-conn-pill');
@@ -690,6 +690,140 @@
 
       if (state.connected) {
         pill.className = 'flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-bold border transition-all bg-emerald-50 text-emerald-800 border-emerald-200 hover:bg-emerald-100';
+        dot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse';
+        text.textContent = 'Connected';
+        statusLabel.textContent = 'Bluetooth & Cloud Sync';
+        statusLabel.className = 'text-lg font-extrabold text-emerald-700 mt-0.5';
+        fbLabel.textContent = 'Live';
+        fbLabel.className = 'text-emerald-600 font-semibold';
+        btn.textContent = 'Disconnect';
+        addLog('Smart Cane reconnected to mobile app & Firebase.', 'info');
+        showToast('Smart Cane Connected', 'info');
+      } else {
+        pill.className = 'flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-bold border transition-all bg-slate-100 text-slate-700 border-slate-300 hover:bg-slate-200';
+        dot.className = 'w-2.5 h-2.5 rounded-full bg-slate-400';
+        text.textContent = 'Offline';
+        statusLabel.textContent = 'Disconnected (Offline Fallback)';
+        statusLabel.className = 'text-lg font-extrabold text-slate-600 mt-0.5';
+        fbLabel.textContent = 'Paused';
+        fbLabel.className = 'text-slate-500 font-semibold';
+        btn.textContent = 'Reconnect';
+        addLog('Smart Cane disconnected. Local cane buzzer/vibration remains active.', 'warn');
+        showToast('Smart Cane Disconnected', 'warn');
+      }
+    }
+
+    // Battery Simulation
+    function simulateLowBattery() {
+      state.battery = state.battery <= 15 ? 84 : 15;
+      const pctText = document.getElementById('battery-pct-text');
+      const bar = document.getElementById('battery-bar');
+      const estText = document.getElementById('battery-est-text');
+
+      pctText.textContent = `${state.battery}%`;
+      bar.style.width = `${state.battery}%`;
+
+      if (state.battery <= 15) {
+        bar.className = 'h-full bg-red-500 rounded-full transition-all duration-500';
+        estText.textContent = '~1.5 hrs remaining (Low!)';
+        addLog('Low battery warning: 15% remaining. Please recharge Smart Cane.', 'warn');
+        showToast('Low Battery Alert (15%)', 'warn');
+        speakAlert('Warning. Smart cane battery is running low.');
+      } else {
+        bar.className = 'h-full bg-emerald-500 rounded-full transition-all duration-500';
+        estText.textContent = '~12.5 hrs remaining';
+        addLog('Battery restored to 84% (~12.5 hrs remaining).', 'info');
+        showToast('Battery Restored (84%)', 'info');
+      }
+    }
+
+    // Ultrasonic Obstacle Detection
+    function updateObstacleDistance(val) {
+      state.distance = parseFloat(val);
+      document.getElementById('distance-readout').textContent = `${state.distance.toFixed(1)} m`;
+      const badge = document.getElementById('obstacle-badge');
+      const hapticEl = document.getElementById('haptic-indicator');
+      const hapticText = document.getElementById('haptic-text');
+
+      if (state.distance <= state.threshold) {
+        badge.textContent = state.distance <= 0.6 ? 'DANGER' : 'WARNING';
+        badge.className = state.distance <= 0.6
+          ? 'px-3 py-1 rounded-full text-xs font-bold bg-red-100 text-red-700'
+          : 'px-3 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800';
+        hapticEl.className = 'haptic-active flex items-center gap-2 px-4 py-2.5 rounded-xl bg-amber-100 text-amber-900 text-xs font-bold transition-all';
+        hapticText.textContent = 'Haptic Alert Active';
+
+        const now = Date.now();
+        if (now - state.lastSpokenAt > 2500) {
+          state.lastSpokenAt = now;
+          speakAlert('Obstacle ahead!');
+          addLog(`Obstacle detected at ${state.distance.toFixed(1)}m ahead.`, 'warn');
+        }
+      } else {
+        badge.textContent = 'CLEAR';
+        badge.className = 'px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800';
+        if (!state.sosActive) {
+          hapticEl.className = 'flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-200 text-slate-600 text-xs font-bold transition-all';
+          hapticText.textContent = 'Haptic Idle';
+        }
+      }
+    }
+
+    // Water / Wet Surface Hazard Toggle
+    function toggleWaterHazard() {
+      state.waterHazard = !state.waterHazard;
+      const banner = document.getElementById('water-alert-banner');
+      const btn = document.getElementById('water-toggle-btn');
+
+      if (state.waterHazard) {
+        banner.classList.remove('hidden');
+        btn.textContent = 'Clear Wet Hazard';
+        btn.className = 'px-4 py-2 rounded-xl text-xs font-bold bg-sky-600 text-white hover:bg-sky-700 transition';
+        triggerHapticPattern([150, 80, 150, 80, 150], 'Wet Hazard Haptic Pulse');
+        addLog('Wet surface / puddle hazard detected ahead.', 'water');
+        showToast('Wet Surface Hazard Detected!', 'water');
+        speakAlert('Caution. Wet surface detected ahead.');
+      } else {
+        banner.classList.add('hidden');
+        btn.textContent = 'Trigger Wet Hazard';
+        btn.className = 'px-4 py-2 rounded-xl text-xs font-bold bg-sky-100 text-sky-800 hover:bg-sky-200 transition';
+        addLog('Wet surface hazard cleared.', 'info');
+      }
+    }
+
+    // Voice Alerts (Web Speech API)
+    function syncVoiceToggle(enabled) {
+      state.voiceEnabled = enabled;
+      const quick = document.getElementById('voice-alert-quick');
+      const btn = document.getElementById('voice-settings-btn');
+      if (quick) quick.checked = enabled;
+      if (btn) {
+        btn.textContent = enabled ? 'Enabled' : 'Muted';
+        btn.className = enabled
+          ? 'px-4 py-2 rounded-xl text-xs font-bold bg-tealbrand-700 text-white transition'
+          : 'px-4 py-2 rounded-xl text-xs font-bold bg-slate-200 text-slate-800 transition';
+      }
+    }
+
+    function speakAlert(text) {
+      if (!state.voiceEnabled || typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+      try {
+        window.speechSynthesis.cancel();
+        const utter = new SpeechSynthesisUtterance(text);
+        utter.lang = 'en-US';
+        utter.rate = 1.0;
+        window.speechSynthesis.speak(utter);
+      } catch (e) {}
+    }
+
+    // Threshold Slider Update
+    function updateThreshold(val) {
+      state.threshold = parseFloat(val);
+      document.getElementById('settings-threshold-val').textContent = `${state.threshold.toFixed(1)} m`;
+      document.getElementById('threshold-marker-label').textContent = `Threshold: ${state.threshold.toFixed(1)}m`;
+      updateObstacleDistance(state.distance);
+    }
+    
     // Haptic Feedback Helper (Web Vibration API with visual & fallback support)
     function triggerHapticPattern(pattern, label = 'Haptic Alert Active') {
       const supported = typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function';
